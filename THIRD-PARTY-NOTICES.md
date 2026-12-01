@@ -4,7 +4,7 @@
 
 Parts of this plugin adapt text from `mattpocock/skills`, pinned at commit `d1478fcb140db0b93c0c8df17bcfd311844749d0` (tag v1.3.2). Each adapted skill carries a `source:` line for every file it comes from.
 
-Files in this repo that adapt his text:
+Files that adapt his text (paths from the repository root; the shipped plugin is the `plugins/story-workflow/` folder, which holds its own copy of this notice):
 
 | File | Adapted from |
 | --- | --- |
@@ -13,6 +13,7 @@ Files in this repo that adapt his text:
 | `plugins/story-workflow/skills/designing-modules/SKILL.md` and `references/` | `skills/engineering/codebase-design/` (`SKILL.md`, `DEEPENING.md`, `DESIGN-IT-TWICE.md`) |
 | `plugins/story-workflow/skills/diagnosing-defects/SKILL.md` | `skills/engineering/diagnosing-bugs/SKILL.md` |
 | `plugins/story-workflow/skills/writing-skills-and-agents/SKILL.md` and `references/` | `skills/productivity/writing-for-agents/` (`SKILL.md`, `SKILL-MECHANICS.md`) |
+| `plugins/story-workflow/skills/test-first/SKILL.md` | `skills/engineering/tdd/SKILL.md` |
 | `plugins/story-workflow/skills/test-first/tests.md` and `mocking.md` | `skills/engineering/tdd/` |
 | `plugins/story-workflow/com.github.copilot/agents/reviewer.agent.md`, the "Smells" section | `skills/engineering/code-review/SKILL.md` |
 | `plugins/story-workflow/templates/change-record.md`, the risk section | `skills/engineering/pr/SKILL.md` |

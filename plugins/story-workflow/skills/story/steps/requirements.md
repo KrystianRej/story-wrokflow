@@ -47,8 +47,8 @@ change goes back to the PO as a new approval, never an edit.
 ## Check
 
 Call `step_check` with `step: requirements`. It refuses when `parts:` has `acceptance-criteria` and no `approval:
-acceptance-criteria` line, or has `design-doc` and no `approval: design-doc` line. With `hotfix: yes` it passes until
-`step: ship`.
+acceptance-criteria` line, or has `design-doc` and no `approval: design-doc` line. It applies to a hotfix too, but a hotfix runs this step
+after Ship as the catch-up, and its fix PR never waits for these approvals.
 
 Wait for approvals by stopping: write `now.md` with who must answer and what, update the work item comment, and tell the
 developer that `/story <id>` continues once they have approved.

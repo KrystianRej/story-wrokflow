@@ -45,6 +45,24 @@ test('[SW-FR-LOCK-3] assertionLines trims CRLF line ends and tabs', () => {
   assert.deepEqual(assertionLines('\t\texpect(a).toBe(1);\r\nconst b = 2;\r\n  assert.ok(b);\r\n'), ['expect(a).toBe(1);', 'assert.ok(b);']);
 });
 
-test('[SW-FR-LOCK-3] assertionLines keeps a continuation line that holds only a matcher', () => {
-  assert.deepEqual(assertionLines('expect(\n  value,\n)\n  .toEqual({ a: 1 });'), ['expect(', '.toEqual({ a: 1 });']);
+test('[SW-FR-LOCK-3] assertionLines returns a wrapped statement whole, trimmed and joined', () => {
+  assert.deepEqual(assertionLines('expect(\n  value,\n)\n  .toEqual({ a: 1 });'), ['expect( value, )', '.toEqual({ a: 1 });']);
+});
+
+test('[SW-FR-LOCK-3] a changed expected value on a wrapped line changes the statement', () => {
+  const a = assertionLines('expect(total).toEqual(\n  1200,\n);');
+  const b = assertionLines('expect(total).toEqual(\n  1300,\n);');
+  assert.deepEqual(a, ['expect(total).toEqual( 1200, );']);
+  assert.deepEqual(b, ['expect(total).toEqual( 1300, );']);
+});
+
+test('[SW-FR-LOCK-3] assertionLines skips a non-assertion block between two wrapped statements', () => {
+  assert.deepEqual(
+    assertionLines('expect(a).toBe(\n 1,\n);\nconst x = {\n y: 2,\n};\nassert.ok(b);'),
+    ['expect(a).toBe( 1, );', 'assert.ok(b);'],
+  );
+});
+
+test('[SW-FR-LOCK-3] a bracket inside a string does not extend the statement', () => {
+  assert.deepEqual(assertionLines("expect(s).toBe('(');\nconst x = 1;\nassert.ok(y);"), ["expect(s).toBe('(');", 'assert.ok(y);']);
 });

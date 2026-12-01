@@ -5,8 +5,10 @@ you point to, not pasted here. Write the brief to a file in the working folder a
 
 ```
 You are working in <repo>: <one line on where this task fits>.
+Work item: <id>
 <Seat line, only for the test seat: "Seat: tests", alone on its line.>
-Work in the checkout as it is. Do not stage or commit; list every file you changed in your report.
+Work in the checkout as it is. Do not stage or commit, except a test-writer, which commits its tests before recording
+reds. List every file you changed in your report.
 
 ## Use first
 <writing-tests, if you write or run tests>, <test-first, for the test seat and the implementer>, <the repo's own skills

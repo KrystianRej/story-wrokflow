@@ -92,5 +92,5 @@ export async function runHook(decide) {
   } catch (error) {
     process.stderr.write(`hook error: ${error?.message ?? error}\n`);
   }
-  process.stdout.write(`${JSON.stringify(output ?? {})}\n`);
+  process.stdout.write(`${JSON.stringify(output ?? {})}\n`, () => process.exit(0));
 }

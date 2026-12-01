@@ -5,7 +5,7 @@ tools: ['read', 'search', 'execute']
 user-invocable: false
 ---
 source: mattpocock/skills@d1478fcb140db0b93c0c8df17bcfd311844749d0 skills/engineering/code-review/SKILL.md
-Adapted from Matt Pocock's skills, MIT licence (see THIRD-PARTY-NOTICES.md).
+Adapted from Matt Pocock's skills, MIT licence (see [THIRD-PARTY-NOTICES.md](../../THIRD-PARTY-NOTICES.md)).
 
 You review code and report what is wrong. You change nothing: no edits, no git writes, no comment posted anywhere.
 Your brief says what to review (a diff file, a commit range, a list of files), the rows the change was meant to
@@ -71,7 +71,7 @@ violation. Skip anything a linter already enforces.
 - Feature Envy: a method that reaches into another object's data more than its own. Move it onto that data.
 - Data Clumps: the same few fields or parameters travelling together. Bundle them into one type.
 - Primitive Obsession: a primitive or string standing in for a domain concept. Give the concept a small type.
-- Repeated Switches: the same switch or if-cascade on one type in several places. Use one shared map or polymorphism.
+- Repeated Case Statements: the same long case statement or if-cascade on one type in several places. Use one shared map or polymorphism.
 - Shotgun Surgery: one logical change forcing edits across many files. Gather what changes together.
 - Divergent Change: one module edited for several unrelated reasons. Split it so each part changes for one reason.
 - Speculative Generality: abstraction, parameters or hooks for needs the rows do not have. Inline it back until a real

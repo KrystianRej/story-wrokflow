@@ -5,7 +5,7 @@ description: 'Write and sharpen the glossary, ADRs, design docs and feature docs
 source: mattpocock/skills@d1478fcb140db0b93c0c8df17bcfd311844749d0 skills/engineering/domain-modeling/SKILL.md
 source: mattpocock/skills@d1478fcb140db0b93c0c8df17bcfd311844749d0 skills/engineering/domain-modeling/ADR-FORMAT.md
 source: mattpocock/skills@d1478fcb140db0b93c0c8df17bcfd311844749d0 skills/engineering/domain-modeling/GLOSSARY-FORMAT.md
-Adapted from Matt Pocock's skills, MIT licence (see THIRD-PARTY-NOTICES.md).
+Adapted from Matt Pocock's skills, MIT licence (see [THIRD-PARTY-NOTICES.md](../../THIRD-PARTY-NOTICES.md)).
 
 # Domain docs
 

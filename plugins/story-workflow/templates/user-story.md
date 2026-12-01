@@ -29,9 +29,9 @@ and UX. Delete the section otherwise.>
 `AC-2`; the build PR gives them real IDs. A changed row keeps its existing ID. The developer drafts, runs the row review
 before approval, and the PO approves. Once approved they are frozen.>
 
-| ID | Type | Requirement | Source | Proof |
-| --- | --- | --- | --- | --- |
-| AC-1 | FR | <EARS sentence> | <link> | <test layer> |
+| ID | Requirement | Source | Proof |
+| --- | --- | --- | --- |
+| AC-1 | <EARS sentence> | <link> | <test layer> |
 
 ## 6. Examples (test cases)
 

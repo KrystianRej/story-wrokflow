@@ -13,7 +13,7 @@ A skill:
 
 An agent file: `name`, `description` in single quotes (50 to 150 characters), `tools` with the least it needs (aliases `read`, `edit`, `search`, `execute`, `web`, `agent`, `todo`), `user-invocable: false` for every agent except the lead the developer talks to, and no `model` field. Body order: who it is, Before you start, Workflow, Rules, Report. Every report ends with a `Lessons:` line.
 
-A skill adapted from a public collection carries, right under the frontmatter, one `source:` line per source file and the licence notice line, as `THIRD-PARTY-NOTICES.md` describes.
+A skill adapted from a public collection carries, right under the frontmatter, one `source:` line per source file and the licence notice line, as [THIRD-PARTY-NOTICES.md](../../../THIRD-PARTY-NOTICES.md) describes.
 
 ## Invocation
 

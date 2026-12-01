@@ -82,7 +82,7 @@ public collection we copied from.
 
 Agent files: frontmatter `name` (as above), `description` in single quotes, 50 to 150 characters, `tools` with the least
 it needs (aliases: `read`, `edit`, `search`, `execute`, `web`, `agent`, `todo`), `user-invocable: false` for every agent
-except `requirements-lead`. No `model` field (decision Q11). Body order: who it is, Before you start, Workflow, Rules,
+except `requirements-lead`. No `model` field (proposal section 6). Body order: who it is, Before you start, Workflow, Rules,
 Report. Every report ends with a `Lessons:` line.
 
 ## 3. Writing rules for every Markdown part
@@ -98,7 +98,9 @@ Report. Every report ends with a `Lessons:` line.
 - Plain prose: no em dashes, no bold labels on every bullet, no "not X but Y", no closing one-liners.
 - Skills adapted from `mattpocock/skills` carry, under the frontmatter, the line
   `source: mattpocock/skills@d1478fcb140db0b93c0c8df17bcfd311844749d0 <path of the source file>` (one per source file)
-  and a line `Adapted from Matt Pocock's skills, MIT licence (see THIRD-PARTY-NOTICES.md).`
+  and a line `Adapted from Matt Pocock's skills, MIT licence (see [THIRD-PARTY-NOTICES.md](<relative path>)).`, the
+  link resolving to `plugins/story-workflow/THIRD-PARTY-NOTICES.md` from the file that holds it (the repo root keeps
+  the same text).
 
 ## 4. The developer's machine
 
@@ -154,7 +156,7 @@ behaviour change: before, after, who asked, basis), `questions.md` (open questio
 answers), `approved-ac.md` (the acceptance criteria exactly as approved, one row per line in the capability file's
 table format), `draft-ac.md` (the `AC-n` rows before approval). Agents may add their own working files: `behaviour-list-<topic>.md`, `view-<topic>.md`, `review-<topic>.md`, `cross-check-<date>.md`. Templates live in `plugins/story-workflow/templates/`.
 
-Who writes the ledger lines: the `test-writer` agent commits its tests and stubs first, then records each `red:` with that commit; the `test-runner` agent records `green:` from a run on a clean tree; the story skill records `approval:`, `rule-row:` and `unlocks:` lines from the developer's word; any agent records `ruling:` and `lesson:` lines. `row_check` reports an `AC-n` ID as malformed; agents ignore that finding on `draft-ac.md` only.
+Who writes the ledger lines: the `test-writer` agent commits its tests and stubs first, then records each `red:` with that commit; the story skill commits the implementer's files, then the `test-runner` agent records `green:` from a run on that clean tree; the story skill records `approval:`, `rule-row:` and `unlocks:` lines from the developer's word; any agent records `ruling:` and `lesson:` lines. `row_check` reports an `AC-n` ID as malformed; agents ignore that finding on `draft-ac.md` only.
 
 ## 6. The repo profile (in the docs repo: `workflow/profiles/<repo>.md`)
 
@@ -206,7 +208,10 @@ process calls as arguments (`{ readFile, exists, run }`), so tests need no real 
 | `prove` | a `red:` with no `green:` for the same row and repo |
 | `ship` | the `approved-ac.md` comparison of `build` |
 
-`hotfix: yes` skips the `requirements` refusals until `step: ship`, where they apply.
+`hotfix: yes` runs the steps in the order understand, build, prove, ship, requirements: the fix ships first and the
+catch-up follows. The approval refusals apply only at the `requirements` check, for a hotfix as for any work item;
+`build`, `prove` and `ship` never apply them. Any other step name is refused. A value still holding a template
+placeholder (`<`) counts as missing.
 
 ## 9. Hooks
 
@@ -214,11 +219,12 @@ Copilot hook events, payloads and outputs: `https://docs.github.com/en/copilot/r
 script reads the event JSON on stdin and writes one JSON object on stdout. Every hook:
 - returns `{}` when `active.json` is missing or the working folder is outside its repos;
 - returns `{}` on any internal error, and writes the error to stderr;
-- finishes within 5 seconds.
+- finishes within 5 seconds; a child command that runs out of time is killed with its process tree and counts as no
+  answer (`{}`), so a profile's `trace-required` command must finish in under 4 seconds to gate a push.
 
 | Hook | Event | Denies when |
 | --- | --- | --- |
-| `no-env-reads` | `preToolUse` | a read, search or shell call names a path matching `.env`, `.env.*`, `env_example`, or a folder called `environments` (any depth) |
+| `no-env-reads` | `preToolUse` | a read, search or shell call names a path matching `.env`, `.env.*`, `env_example`, or a folder called `environments` (any depth); a shell call that only stages, commits or moves such a path passes |
 | `no-push-while-red` | `preToolUse` | a shell call runs `git push` and the repo's `trace-required` command (from the profile) exits non-zero; no profile or no command: `{}` |
 | `require-lessons` | `subagentStop` | the subagent's last message has no line starting with `Lessons:`; blocks once per subagent (a second stop passes) |
 | `test-smells` | `preToolUse` | an edit or write to a file matching the profile's `test-globs` adds `.only(`, `fit(`, `fdescribe(`, a `.skip(` or `xit(` without a reason, `waitForTimeout(` or `sleep(`, `{ force: true }`, `retries(`, `expect.assertions(0)`, or a `jest.mock`/`vi.mock` of the file under test; a line ending in `// smell-ok: <reason>` passes |
@@ -231,7 +237,7 @@ block output follows the reference's block format.
 `mcp.json`:
 
 ```json
-{ "mcpServers": { "story-tools": { "command": "node", "args": ["${PLUGIN_ROOT}/mcp/server.mjs"] } } }
+{ "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json", "mcpServers": { "story-tools": { "type": "stdio", "command": "node", "args": ["${PLUGIN_ROOT}/mcp/server.mjs"] } } }
 ```
 
 Every tool that touches a repo takes `repoPath` (absolute), because a plugin MCP server is not told the workspace

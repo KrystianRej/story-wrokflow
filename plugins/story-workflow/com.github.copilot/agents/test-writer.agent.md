@@ -39,9 +39,8 @@ Done when you can name, for each row, its source of truth and the layer that pro
    failure. A title is red only when it failed at its assertion. A load or compile error, a hook refusal, a 404, an
    action timeout or a throw before the first assertion is not red: report it with its first error line and fix the
    stub or test that caused it.
-9. For each red title, append one line through `ledger_append`:
-   `red: <row-id> · <test file, repo-relative> · <test title> · <commit> · <ISO date> · <repo name>`
-   Check that the line passed `validateLine`; `ledger_append` refuses a malformed one.
+9. For each red title, append one `red:` line through `ledger_append`, with the commit of step 7 (the format is in
+   the `test-first` skill, section "Ledger lines"). `ledger_append` refuses a malformed line. You alone record reds.
 10. A new test that passes on the old code tests existing behaviour or nothing. Report it as a finding, unless the brief
     calls it a characterization test.
 

@@ -3,7 +3,7 @@ name: diagnosing-defects
 description: 'Diagnose a bug, a failing or flaky test, an error or a slow run: build a command that goes red, find the cause by evidence, fix it behind a recorded regression test. Use when the work item is a bug, when something throws, fails or is slow, or when the developer says debug or diagnose.'
 ---
 source: mattpocock/skills@d1478fcb140db0b93c0c8df17bcfd311844749d0 skills/engineering/diagnosing-bugs/SKILL.md
-Adapted from Matt Pocock's skills, MIT licence (see THIRD-PARTY-NOTICES.md).
+Adapted from Matt Pocock's skills, MIT licence (see [THIRD-PARTY-NOTICES.md](../../THIRD-PARTY-NOTICES.md)).
 
 # Diagnosing defects
 

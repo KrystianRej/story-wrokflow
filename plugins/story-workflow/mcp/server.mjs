@@ -1,17 +1,18 @@
 import { constants } from 'node:fs';
 import { access, appendFile, copyFile, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { checkStep } from '../scripts/check-step.mjs';
-import { readActive, readConfig } from '../scripts/lib/config.mjs';
+import { STEPS, checkStep } from '../scripts/check-step.mjs';
+import { readActive, readConfig, samePath } from '../scripts/lib/config.mjs';
 import { findFiles } from '../scripts/lib/glob.mjs';
 import { formatState, parseState } from '../scripts/lib/state.mjs';
 import { parseLedger, validateLine } from '../scripts/lib/ledger.mjs';
 import { parseProfile, staleEntries } from '../scripts/lib/profile.mjs';
 import { runCommand } from '../scripts/lib/run.mjs';
 import { loadStepInput } from '../scripts/lib/step-input.mjs';
+import { repoPaths } from '../scripts/lock-check.mjs';
 import { checkRowFile } from '../scripts/row-check.mjs';
 
 const SERVER_NAME = 'story-tools';
@@ -36,6 +37,7 @@ function validateInput(schema, args) {
     if (args[name] === undefined || !spec.type) continue;
     const problem = typeProblem(name, args[name], spec.type);
     if (problem) return problem;
+    if (spec.enum && !spec.enum.includes(args[name])) return `input "${name}" must be one of ${spec.enum.join(', ')}`;
     if (spec.type === 'array' && spec.items?.type) {
       const bad = args[name].map((item) => typeProblem(`${name}[]`, item, spec.items.type)).find(Boolean);
       if (bad) return bad;
@@ -60,22 +62,20 @@ async function callTool(tools, params) {
 export async function handle(message, tools) {
   if (message?.id === undefined || message?.id === null) return null;
   const reply = (result) => ({ jsonrpc: '2.0', id: message.id, result });
-  switch (message.method) {
-    case 'initialize':
-      return reply({
-        protocolVersion: message.params?.protocolVersion ?? DEFAULT_PROTOCOL,
-        capabilities: { tools: {} },
-        serverInfo: { name: SERVER_NAME, version: SERVER_VERSION },
-      });
-    case 'ping':
-      return reply({});
-    case 'tools/list':
-      return reply({ tools: Object.entries(tools).map(([name, { description, inputSchema }]) => ({ name, description, inputSchema })) });
-    case 'tools/call':
-      return reply(await callTool(tools, message.params));
-    default:
-      return { jsonrpc: '2.0', id: message.id, error: { code: -32601, message: `method not found: ${message.method}` } };
+  const methods = {
+    initialize: () => reply({
+      protocolVersion: message.params?.protocolVersion ?? DEFAULT_PROTOCOL,
+      capabilities: { tools: {} },
+      serverInfo: { name: SERVER_NAME, version: SERVER_VERSION },
+    }),
+    ping: () => reply({}),
+    'tools/list': () => reply({ tools: Object.entries(tools).map(([name, { description, inputSchema }]) => ({ name, description, inputSchema })) }),
+    'tools/call': async () => reply(await callTool(tools, message.params)),
+  };
+  if (!Object.hasOwn(methods, message.method)) {
+    return { jsonrpc: '2.0', id: message.id, error: { code: -32601, message: `method not found: ${message.method}` } };
   }
+  return methods[message.method]();
 }
 
 const str = { type: 'string' };
@@ -83,6 +83,19 @@ const object = (properties, required = []) => ({ type: 'object', properties, req
 const splitList = (value) => String(value ?? '').split(',').map((part) => part.trim()).filter(Boolean);
 const lastLines = (text) => text.split(/\r?\n/).slice(-OUTPUT_LINES).join('\n');
 const nodeRead = (path) => readFile(path, 'utf8');
+const folderName = (path) => String(path).replace(/[\\/]+$/, '').split(/[\\/]/).pop();
+
+function setStateKey(text, key, value) {
+  const pair = new RegExp(`(^|\\n|· )${key}:([^\\n·]*)`);
+  if (!pair.test(text)) return `${text}${text === '' || text.endsWith('\n') ? '' : '\n'}${key}: ${value}\n`;
+  return text.replace(pair, (_, before, rest) => `${before}${key}: ${value}${/\s$/.test(rest) ? ' ' : ''}`);
+}
+
+function unionOfPaths(given, known) {
+  const union = [];
+  for (const path of [...given, ...known]) if (!union.some((kept) => samePath(kept, path))) union.push(path);
+  return union;
+}
 
 export function createTools({ home, pluginRoot, now = () => new Date() }) {
   const swHome = join(home, '.story-workflow');
@@ -101,6 +114,15 @@ export function createTools({ home, pluginRoot, now = () => new Date() }) {
       if (error.code === 'ENOENT') throw new Error(`work item ${workItem} has no ${name}; run work_start first`);
       throw error;
     }
+  }
+
+  async function activeRepoProfile(repoPath) {
+    const active = await readActive({ home, readFile: nodeRead });
+    if (!active) throw new Error('there is no active work item: run work_start first');
+    if (!active.repos.some((repo) => samePath(repo, repoPath))) throw new Error(`repoPath ${repoPath} is not one of the active work item's repos`);
+    const { docsRepoPath } = await readConfig({ home, readFile: nodeRead });
+    if (!docsRepoPath) throw new Error('config.json has no docsRepoPath');
+    return join(docsRepoPath, 'workflow', 'profiles', `${folderName(repoPath)}.md`);
   }
 
   async function profileCommand({ profilePath, name }) {
@@ -134,8 +156,14 @@ export function createTools({ home, pluginRoot, now = () => new Date() }) {
             if (error.code !== 'EEXIST' && error.code !== 'ENOENT') throw error;
           }
         }
+        const statePath = join(folder, 'state.md');
+        if (created.includes('state.md')) {
+          const named = repos.map((path) => `${folderName(path)}=${path}`).join(', ');
+          await writeFile(statePath, setStateKey(setStateKey(await readFile(statePath, 'utf8'), 'work-item', workItem), 'repos', named));
+        }
+        const inState = Object.values(repoPaths(parseState(await readFile(statePath, 'utf8').catch(() => ''))));
         await mkdir(swHome, { recursive: true });
-        const active = { workItem, repos, since: now().toISOString() };
+        const active = { workItem, repos: unionOfPaths(repos, inState), since: now().toISOString() };
         await writeFile(activePath, `${JSON.stringify(active, null, 2)}\n`);
         return { folder, created, active };
       },
@@ -188,7 +216,7 @@ export function createTools({ home, pluginRoot, now = () => new Date() }) {
     },
     step_check: {
       description: 'Run the exit check of a step for a work item (lock violations are read through git show).',
-      inputSchema: object({ workItem: str, step: str }, ['workItem', 'step']),
+      inputSchema: object({ workItem: str, step: { type: 'string', enum: STEPS } }, ['workItem', 'step']),
       handler: async ({ workItem, step }) => {
         const input = await loadStepInput({ workFolder: await workFolder(workItem), home });
         return { ...checkStep({ step, ...input }), lockViolations: input.lockViolations };
@@ -196,9 +224,9 @@ export function createTools({ home, pluginRoot, now = () => new Date() }) {
     },
     profile_check: {
       description: 'List the paths and globs of a repo profile that match no file in the repo.',
-      inputSchema: object({ repoPath: str, profilePath: str }, ['repoPath', 'profilePath']),
-      handler: async ({ repoPath, profilePath }) => ({
-        stale: await staleEntries(parseProfile(await readFile(profilePath, 'utf8')), {
+      inputSchema: object({ repoPath: str }, ['repoPath']),
+      handler: async ({ repoPath }) => ({
+        stale: await staleEntries(parseProfile(await readFile(await activeRepoProfile(repoPath), 'utf8')), {
           repoRoot: repoPath,
           exists: (path) => access(path).then(() => true, () => false),
           glob: findFiles,
@@ -207,17 +235,22 @@ export function createTools({ home, pluginRoot, now = () => new Date() }) {
     },
     run_repo_command: {
       description: 'Run a command that the repo profile names (install, build, lint, test-unit, ...) in the repo; returns the exit code and the last 200 lines.',
-      inputSchema: object({ repoPath: str, profilePath: str, name: str }, ['repoPath', 'profilePath', 'name']),
-      handler: async ({ repoPath, profilePath, name }) => {
-        const command = await profileCommand({ profilePath, name });
+      inputSchema: object({ repoPath: str, name: str }, ['repoPath', 'name']),
+      handler: async ({ repoPath, name }) => {
+        const command = await profileCommand({ profilePath: await activeRepoProfile(repoPath), name });
         const { code, stdout, stderr } = await runCommand({ command, cwd: repoPath });
         return { name, command, code, output: lastLines(`${stdout}${stderr ? `\n${stderr}` : ''}`) };
       },
     },
     row_check: {
       description: 'Check the requirement rows of one file with the prefixes and row length of the repo profile.',
-      inputSchema: object({ repoPath: str, profilePath: str, file: str }, ['repoPath', 'profilePath', 'file']),
-      handler: async ({ repoPath, profilePath, file }) => ({ findings: await checkRowFile({ repoPath, profilePath, file }) }),
+      inputSchema: object({ repoPath: str, file: str }, ['repoPath', 'file']),
+      handler: async ({ repoPath, file }) => {
+        const profilePath = await activeRepoProfile(repoPath);
+        const inside = relative(resolve(repoPath), resolve(repoPath, file));
+        if (inside === '..' || inside.startsWith(`..${sep}`) || isAbsolute(inside)) throw new Error(`file ${file} resolves outside repoPath`);
+        return { findings: await checkRowFile({ repoPath, profilePath, file }) };
+      },
     },
     plugins_list: {
       description: 'List the folders under ~/.copilot/installed-plugins/.',

@@ -4,7 +4,9 @@ import { mkdtemp, mkdir, writeFile, readFile, readdir, rm } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { handle, createTools } from './server.mjs';
-import { validateLine } from '../scripts/lib/ledger.mjs';
+import { fileURLToPath } from 'node:url';
+import { parseLedger, validateLine } from '../scripts/lib/ledger.mjs';
+import { parseState } from '../scripts/lib/state.mjs';
 
 // JSON-RPC 2.0 over MCP. Shapes assumed (see the report):
 //   tool table entry: { description, inputSchema, handler(args) -> any JSON value }
@@ -201,6 +203,73 @@ test('[SW-FR-MCP-5] ledger_append does not append a line that validateLine rejec
   assert.ok(textOf(response).includes(validateLine(line)), textOf(response));
   assert.match(textOf(response), /red/);
   assert.equal(await read(join(env.work, '3002', 'ledger.md')), 'existing note\n');
+});
+
+const REAL_PLUGIN = join(dirname(fileURLToPath(import.meta.url)), '..');
+const withRealTemplates = () => createTools({ home: env.home, pluginRoot: REAL_PLUGIN, now: env.now });
+const readActiveFile = async () => JSON.parse((await read(join(env.home, '.story-workflow', 'active.json'))) ?? 'null');
+const call2 = async (name, args) => {
+  const response = await call(withRealTemplates(), name, args);
+  return { isError: response.result.isError ?? false, text: textOf(response) };
+};
+
+test('[SW-FR-MCP-8] work_start fills work-item and repos of the new state.md, naming each repo by its folder', async () => {
+  const alpha = join(root, 'repos', 'alpha');
+  const beta = join(root, 'repos', 'beta');
+  const response = await call2('work_start', { workItem: '7001', repos: [alpha, beta] });
+  assert.equal(response.isError, false, response.text);
+  const state = parseState((await read(join(env.work, '7001', 'state.md'))) ?? '');
+  assert.equal(state['work-item'], '7001');
+  assert.equal(state.repos, `alpha=${alpha}, beta=${beta}`);
+  assert.equal(state.step, 'understand');
+  assert.equal(state.hotfix, 'no');
+});
+
+test('[SW-FR-MCP-8] a second work_start for the same item writes active.json with the union of the repos given and the repos in state.md', async () => {
+  const alpha = join(root, 'repos', 'alpha');
+  const gamma = join(root, 'repos', 'gamma');
+  await call2('work_start', { workItem: '7002', repos: [alpha] });
+  await call2('work_start', { workItem: '7002', repos: [gamma] });
+  const active = await readActiveFile();
+  assert.equal(active.workItem, '7002');
+  assert.deepEqual([...active.repos].sort(), [alpha, gamma].sort());
+  const state = parseState((await read(join(env.work, '7002', 'state.md'))) ?? '');
+  assert.equal(state.repos, `alpha=${alpha}`, 'the existing state.md is not rewritten');
+});
+
+test('[SW-FR-MCP-8] a second work_start with the same repo does not list it twice', async () => {
+  const alpha = join(root, 'repos', 'alpha');
+  await call2('work_start', { workItem: '7003', repos: [alpha] });
+  await call2('work_start', { workItem: '7003', repos: [alpha] });
+  assert.deepEqual((await readActiveFile()).repos, [alpha]);
+});
+
+test('[SW-FR-SHIP-2] work_start with the real templates, then the Understand writes, passes step_check understand', async () => {
+  const alpha = join(root, 'repos', 'alpha');
+  await call2('work_start', { workItem: '7004', repos: [alpha] });
+  const written = await call2('state_write', { workItem: '7004', changes: { parts: 'rows, plan' } });
+  assert.equal(written.isError, false, written.text);
+  const checked = await call2('step_check', { workItem: '7004', step: 'understand' });
+  assert.equal(checked.isError, false, checked.text);
+  assert.deepEqual(JSON.parse(checked.text), { ok: true, problems: [], lockViolations: [] });
+});
+
+test('[SW-FR-SHIP-2] the shipped state template holds no placeholder and the shipped ledger template parses to no entry', async () => {
+  const state = parseState(await readFile(join(REAL_PLUGIN, 'templates', 'state.md'), 'utf8'));
+  assert.ok(Object.keys(state).length >= 8, `keys: ${Object.keys(state)}`);
+  for (const [key, value] of Object.entries(state)) assert.ok(!value.includes('<'), `${key}: ${value}`);
+  const ledger = parseLedger(await readFile(join(REAL_PLUGIN, 'templates', 'ledger.md'), 'utf8'));
+  assert.deepEqual(ledger, { red: [], green: [], unlocks: [], approval: [], ruleRow: [], ruling: [], lesson: [] });
+});
+
+test('[SW-FR-STEP-6] step_check lists the five steps in its input schema and refuses another name', async () => {
+  const listed = await handle(rpc(11, 'tools/list', {}), realTools());
+  const schema = listed.result.tools.find((t) => t.name === 'step_check').inputSchema;
+  assert.deepEqual(schema.properties.step.enum, ['understand', 'requirements', 'build', 'prove', 'ship']);
+  await call2('work_start', { workItem: '7005', repos: [join(root, 'repos', 'alpha')] });
+  const refused = await call2('step_check', { workItem: '7005', step: 'deploy' });
+  assert.equal(refused.isError, true);
+  assert.match(refused.text, /step/);
 });
 
 test('[SW-FM-4] the tools write only the working folder and ~/.story-workflow, never the repo', async () => {

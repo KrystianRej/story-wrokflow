@@ -7,6 +7,10 @@ developer confirms it in a docs repo PR.
 
 ## Commands
 
+Commands run in `cmd.exe` on Windows and in `sh` elsewhere, so write each one as a plain call that works in both
+(`npm run x`, `npx nx run y`): no `&&` chains with shell variables, no quoting that differs between shells. The
+`trace-required` command must finish in under 4 seconds, because the push gate gives it that long.
+
 | Name | Command |
 | --- | --- |
 | `install` | `npm ci` |

@@ -61,6 +61,44 @@ for (const [title, toolName, toolArgs] of allowed) {
   });
 }
 
+for (const [title, toolName, toolArgs] of [
+  ['an rg search of .env files', 'rg', { pattern: 'SECRET', path: `${REPO}\\.env.production` }],
+  ['an rg search inside the environments folder', 'rg', { pattern: 'url', path: `${REPO}\\src\\environments` }],
+  ['a str_replace_editor view of .env', 'str_replace_editor', { command: 'view', path: `${REPO}\\.env` }],
+  ['a str_replace_editor view of an environments file', 'str_replace_editor', { command: 'view', path: `${REPO}\\src\\environments\\dev.ts` }],
+  ['a git add chained with a cat of .env', 'bash', { command: 'git add . && cat .env' }],
+  ['a git commit that reads its message from .env', 'bash', { command: 'git commit -F .env' }],
+  ['a git commit that substitutes the output of a cat of .env', 'bash', { command: 'git commit -m "$(cat .env)"' }],
+]) {
+  test(`[SW-FR-HOOK-3] denies ${title}`, async () => {
+    const { ctx } = makeCtx();
+    const result = await decide(preToolUse(toolName, toolArgs), ctx);
+    assert.ok(isDeny(result), `denied: ${JSON.stringify(result)}`);
+  });
+}
+
+for (const [title, toolName, toolArgs] of [
+  ['a git add of .env', 'bash', { command: 'git add .env' }],
+  ['a git rm of an .env file', 'bash', { command: 'git rm --cached .env.local' }],
+  ['a git mv of env_example', 'powershell', { command: 'git mv env_example env.sample' }],
+  ['a git add of an environments folder', 'bash', { command: 'git add src/environments/' }],
+  ['a git commit naming an environments path', 'bash', { command: 'git commit -m "drop environments" -- src/environments/dev.ts' }],
+  ['a chained git add and git commit', 'bash', { command: 'git add .env && git commit -m "x"' }],
+  ['a git call with -C before the verb', 'bash', { command: 'git -C C:/work/widgets add .env' }],
+  ['a str_replace_editor edit of a file named .env', 'str_replace_editor', { command: 'str_replace', path: `${REPO}\\.env`, old_str: 'a', new_str: 'b' }],
+]) {
+  test(`[SW-FR-HOOK-3] lets through ${title}`, async () => {
+    const { ctx } = makeCtx();
+    assert.deepEqual(await decide(preToolUse(toolName, toolArgs), ctx), {});
+  });
+}
+
+test('[SW-FR-HOOK-3] the reason tells the agent to search a repo folder instead', async () => {
+  const { ctx } = makeCtx();
+  const result = await decide(preToolUse('view', { path: `${REPO}\\.env` }), ctx);
+  assert.match(result.permissionDecisionReason, /search a repo folder instead/i);
+});
+
 test('[SW-FR-HOOK-3] denies when cwd differs from the repo root only in case and separators', async () => {
   const { ctx } = makeCtx({ cwd: 'c:/WORK/Widgets/src' });
   const result = await decide(preToolUse('view', { path: 'c:/WORK/Widgets/.env' }, 'c:/WORK/Widgets/src'), ctx);

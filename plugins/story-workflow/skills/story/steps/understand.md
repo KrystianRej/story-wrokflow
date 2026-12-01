@@ -9,15 +9,17 @@ Ends when: the developer confirms or overrules the plan in one line, `state.md` 
    discussion). Note the type (user story, technical story, bug), the acceptance criteria if any, the examples table if
    any, and every open question.
 2. Find the repos and paths the work touches: search the repos for the screens, components, routes and contract names the
-   work item uses. Record each repo's name, absolute path and branch in `state.md` (`repos:`, `branches:`). Work on a
-   new branch per repo, named as the profile's PR rules ask, or `<id>-<short-name>` when it has none.
+   work item uses. Record each repo's name, absolute path and branch in `state.md` with `state_write` (`repos:`, `branches:`),
+   then call `work_start` again with the same id and the repo paths, so `active.json` names every repo. Work on a new
+   branch per repo, named as the profile's PR rules ask, or `<id>-<short-name>` when it has none.
 3. Check each repo's profile: follow [profile.md](profile.md). The profile gives you the commands, the flagged paths
    and the repo skills for every later step.
 4. For a bug, find the row it breaks. Use the `finding-requirements` skill with the profile's `index` and `row-files`
    values. Found: note the row ID. Not found: the work item has no row behind it, which adds the part
    `acceptance-criteria` (Requirements drafts the row and a question to the PO).
 5. Choose the parts with the table below and write them to `parts:`; write each skipped part with one line of why to
-   `skipped:`.
+   `skipped:`. `state.md` starts empty, so also set `type:` (from step 1) and `parent:` (the parent's id, or none) with
+   `state_write`.
 
 | Part | Include when |
 | --- | --- |

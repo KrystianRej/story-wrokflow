@@ -3,7 +3,7 @@ name: test-first
 description: 'Test-first work for a part with rules, computed values or flagged rows: the test-writer agent writes tests from the rows, a red is recorded at an assertion, tests stay locked, the implementer takes them green one at a time, then refactors on green. Use when building or fixing code test-first, writing a brief for either agent, or judging a red or green run.'
 ---
 source: mattpocock/skills@d1478fcb140db0b93c0c8df17bcfd311844749d0 skills/engineering/tdd/SKILL.md
-Adapted from Matt Pocock's skills, MIT licence (see THIRD-PARTY-NOTICES.md).
+Adapted from Matt Pocock's skills, MIT licence (see [THIRD-PARTY-NOTICES.md](../../THIRD-PARTY-NOTICES.md)).
 
 # Test-first
 
@@ -49,12 +49,7 @@ neutral return (empty, null, zero, the input unchanged), with no logic. These ar
 hook refusal, a 404, an action timeout, a test file that failed to run, a throw before the first assertion.
 
 The test-writer runs the tests with the profile's command for the layer (`run_repo_command`), reads each failure, and
-records each title that failed at an assertion as one line through `ledger_append`:
-
-```
-red: <row-id> · <test file, repo-relative> · <test title> · <commit> · <ISO date> · <repo name>
-```
-
+records each title that failed at an assertion as one `red:` line through `ledger_append` (see Ledger lines below).
 The commit is the one that holds the tests and stubs. The lock check reads the test file at that commit, so commit
 the tests and stubs first (only those files), then run, then record. A title that failed for another reason is
 reported with its first error line and has no `red:` line.
@@ -70,11 +65,8 @@ exception is a characterization test, which the brief names as such and which th
 ## Locked once red
 
 A test file with a `red:` line is locked. The Build exit check compares its assertion lines at the red's commit with
-the lines now and refuses any difference unless the ledger has an `unlocks:` line for that file:
-
-```
-unlocks: <test file> · <repo name> · <the row, ADR or design line that shows the test is the wrong side>
-```
+the lines now and refuses any difference unless the ledger has an `unlocks:` line for that file, whose reason is the
+row, ADR or design line that shows the test is the wrong side.
 
 The lock covers the test files, their snapshot files and the fixtures they read. When the test is the wrong side,
 the fix goes to the test-writer with an `unlocks:` line, and the implementer that met the problem edits nothing. The
@@ -114,6 +106,30 @@ wait, a forced click, retries, an empty assertion count, a mock of the file unde
 For flagged rows (money, auth, compliance, concurrency, erasure) the test-writer keeps two or three boundary cases out
 of the first batch and lists them. It writes them after the implementer reports, the test-runner runs them as their
 own run, and a failure is a finding. Mutation runs on changed flagged lines (`writing-tests/references/mutation.md`).
+
+## Ledger lines
+
+`ledger.md` holds one entry per line, added only through `ledger_append`, which checks the format. Each format below is
+indented four spaces here so that no line of this file starts with a kind; the ledger line itself starts with its kind.
+
+    red: <row-id> · <test file, repo-relative> · <test title> · <commit> · <ISO date> · <repo name>
+    green: <row-id> · <test file> · <commit> · <ISO date> · <repo name>
+    unlocks: <test file> · <repo name> · <reason>
+    approval: <acceptance-criteria|design-doc> · <who> · <link> · <ISO date>
+    rule-row: <row-id> · <repo name>
+    ruling: <what> · <why> · <cost if wrong>
+    lesson: <what happened> · <rule> · <where the rule belongs>
+
+A `rule-row:` marks a row with a rule or a computed value, and needs a `red:` before Build ends. Other lines in the
+ledger are free notes.
+
+Who writes each kind:
+
+- `red:` is written by the `test-writer` agent, which commits its tests and stubs first and records each red with that
+  commit.
+- `green:` is written by the `test-runner` agent, from a run on a clean tree.
+- `approval:`, `rule-row:` and `unlocks:` are written by the story skill, from the developer's word.
+- `ruling:` and `lesson:` are written by any agent.
 
 ## Bad tests
 

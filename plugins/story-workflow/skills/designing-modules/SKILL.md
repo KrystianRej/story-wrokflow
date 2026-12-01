@@ -5,7 +5,7 @@ description: 'Design deep modules and place seams for a big story''s design doc.
 source: mattpocock/skills@d1478fcb140db0b93c0c8df17bcfd311844749d0 skills/engineering/codebase-design/SKILL.md
 source: mattpocock/skills@d1478fcb140db0b93c0c8df17bcfd311844749d0 skills/engineering/codebase-design/DEEPENING.md
 source: mattpocock/skills@d1478fcb140db0b93c0c8df17bcfd311844749d0 skills/engineering/codebase-design/DESIGN-IT-TWICE.md
-Adapted from Matt Pocock's skills, MIT licence (see THIRD-PARTY-NOTICES.md).
+Adapted from Matt Pocock's skills, MIT licence (see [THIRD-PARTY-NOTICES.md](../../THIRD-PARTY-NOTICES.md)).
 
 # Designing modules
 

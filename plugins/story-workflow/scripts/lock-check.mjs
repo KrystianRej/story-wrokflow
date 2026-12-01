@@ -27,24 +27,41 @@ async function readOrNull(read) {
   }
 }
 
+const safeCommit = (commit) => /^[0-9a-f]{4,64}$/i.test(commit);
+const safeFile = (file) => file !== '' && !file.startsWith('-') && !file.includes('..');
+
+function groupReds(reds) {
+  const groups = new Map();
+  for (const red of reds) {
+    const key = `${red.repo}\0${red.file}`;
+    groups.set(key, [...(groups.get(key) ?? []), red]);
+  }
+  return [...groups.values()].map((group) => [...group].sort((a, b) => String(a.date).localeCompare(String(b.date))));
+}
+
 export async function lockViolations({ ledger, readAtCommit, readNow } = {}) {
   const unlocked = new Set(ledger.unlocks.map((u) => `${u.repo}\0${u.file}`));
-  const done = new Set();
   const violations = [];
-  for (const { repo, file, commit } of ledger.red) {
-    const key = `${repo}\0${file}`;
-    if (unlocked.has(key) || done.has(key)) continue;
-    done.add(key);
-    const before = await readOrNull(() => readAtCommit({ repo, commit, file }));
-    if (before.error) {
-      violations.push({ testFile: file, repo, removed: [], added: [], reason: `cannot read the file at commit ${commit}: ${before.error.message}` });
+  for (const group of groupReds(ledger.red)) {
+    const { repo, file } = group[0];
+    if (unlocked.has(`${repo}\0${file}`)) continue;
+    const earliest = group[0];
+    const latest = group[group.length - 1];
+    if (!safeFile(file) || !group.every((red) => safeCommit(red.commit))) {
+      violations.push({ testFile: file, repo, removed: [], added: [], reason: `unreadable red entry: the commit must be 4 to 64 hex characters and the file a plain repo path` });
+      continue;
+    }
+    const before = await readOrNull(() => readAtCommit({ repo, commit: earliest.commit, file }));
+    const latestText = latest === earliest ? before : await readOrNull(() => readAtCommit({ repo, commit: latest.commit, file }));
+    const failed = before.error ? { error: before.error, commit: earliest.commit } : latestText.error ? { error: latestText.error, commit: latest.commit } : null;
+    if (failed) {
+      violations.push({ testFile: file, repo, removed: [], added: [], reason: `cannot read the file at commit ${failed.commit}: ${failed.error.message}` });
       continue;
     }
     const now = await readOrNull(() => readNow({ repo, file }));
-    const oldLines = assertionLines(before.text);
     const newLines = now.error ? [] : assertionLines(now.text);
-    const removed = without(oldLines, newLines);
-    const added = without(newLines, oldLines);
+    const removed = without(assertionLines(before.text), newLines);
+    const added = without(newLines, assertionLines(latestText.text));
     if (removed.length || added.length) {
       violations.push({ testFile: file, repo, removed, added, ...(now.error ? { reason: 'the file no longer exists' } : {}) });
     }
@@ -67,7 +84,8 @@ function repoPathOf(paths, repo) {
 }
 
 export async function gitShow({ repoPath, commit, file }) {
-  const { stdout } = await execFileAsync('git', ['show', `${commit}:${file}`], { cwd: repoPath, maxBuffer: 32 * 1024 * 1024 });
+  if (!safeCommit(commit) || !safeFile(file)) throw new Error('unreadable red entry: not a plain commit hash and repo path');
+  const { stdout } = await execFileAsync('git', ['show', '--end-of-options', `${commit}:${file}`], { cwd: repoPath, maxBuffer: 32 * 1024 * 1024 });
   return stdout;
 }
 

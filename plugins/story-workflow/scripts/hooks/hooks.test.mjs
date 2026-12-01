@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { runCommand } from '../lib/run.mjs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { decide as noEnv } from './no-env-reads.mjs';
@@ -98,5 +99,24 @@ test('[SW-FM-1] every hook returns {} within about five seconds when the file sy
   ]);
   const elapsed = Date.now() - started;
   assert.deepEqual(answers, [{}, {}, {}, {}, {}]);
-  assert.ok(elapsed < 6500, `answered in ${elapsed} ms`);
+  assert.ok(elapsed < 5000, `answered in ${elapsed} ms`);
+});
+
+test('[SW-FM-1] a hook whose trace command really sleeps past the limit gives {} within five seconds, with the real runCommand', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'sw-fm1-'));
+  try {
+    const sleeper = join(dir, 'sleeper.mjs').replace(/\\/g, '/');
+    await writeFile(sleeper, 'setTimeout(() => {}, 12000);\n');
+    const real = makeCtx({
+      profile: profileMarkdown({ traceRequired: `node "${sleeper}"` }),
+      run: (args) => runCommand({ command: args.command, cwd: dir, timeoutMs: 1000 }),
+    }).ctx;
+    const started = Date.now();
+    const answer = await noPush(preToolUse('bash', { command: 'git push' }), real);
+    const elapsed = Date.now() - started;
+    assert.deepEqual(answer, {});
+    assert.ok(elapsed < 5000, `answered in ${elapsed} ms`);
+  } finally {
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }).catch(() => {});
+  }
 });

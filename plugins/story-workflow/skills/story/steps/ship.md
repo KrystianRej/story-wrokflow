@@ -7,8 +7,8 @@ before the PRs were opened. Then follow [lessons.md](lessons.md).
 
 Call `step_check` with `step: ship`. It repeats the Build comparison: each row of `approved-ac.md` is in the capability
 file word for word under a real ID. A difference means someone changed an approved row; stop and ask the developer to
-get a new approval or restore the text. With `hotfix: yes`, the Requirements refusals apply here too: run the catch-up
-first (the row, any ADR, the approvals).
+get a new approval or restore the text. With `hotfix: yes` the fix PR does not wait for approvals: the order is Ship
+first, then Requirements as the catch-up, and `step_check` with `step: requirements` applies the approvals afterwards.
 
 ## 2. The change record
 
@@ -45,7 +45,9 @@ it is the first post.
 ## 6. Merge
 
 The developer merges. Wait for it. When every PR is merged, set `step: done` through `state_write`, call `work_finish`,
-and update the comment to say the work is done.
+and update the comment to say the work is done. With `hotfix: yes`, set `step: requirements` instead and run
+[requirements.md](requirements.md) as the catch-up; `step: done`, `work_finish` and `hotfix: no` follow once its check
+passes.
 
 ## Check
 

@@ -4,8 +4,8 @@ Ends when: each repo the work touches has a profile in the docs repo at `workflo
 open docs repo PR the developer confirmed, and `profile_check` returns no stale entry for it.
 
 The profile holds the repo's facts: commands, requirement settings, flagged paths, repo skills by step, PR rules and
-repo-only lessons. Its format is in `docs/CONTRACTS.md` section 6 and the template
-[../../../templates/repo-profile.md](../../../templates/repo-profile.md) has one example row per table.
+repo-only lessons. The template [../../../templates/repo-profile.md](../../../templates/repo-profile.md) holds its format,
+with one example row per table.
 
 ## A profile exists
 

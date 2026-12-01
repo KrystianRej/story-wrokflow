@@ -8,8 +8,9 @@ word under a real ID, each repo's trace check is green (the profile's `trace-req
 ## 1. Copy the approved rows in
 
 Before any test: copy each approved acceptance criterion from `approved-ac.md` into the capability file named by the
-profile (`capability-files`), with the next free ID of its prefix, the wording unchanged. Replace the `AC-n` labels in the
-work item's examples table with the real IDs. Add `rule-row: <id> · <repo>` to the ledger for every row with a rule or
+profile (`capability-files`), with the next free ID of its prefix, the wording unchanged. Then replace each `AC-n` in
+`approved-ac.md` with its new ID: only the ID cell changes, and every other cell stays as approved. Replace the `AC-n`
+labels in the work item's examples table with the real IDs too. Add `rule-row: <id> · <repo>` to the ledger for every row with a rule or
 a computed value (a row about layout only is tested after the code and takes no `rule-row:`). Then write the
 technical rows each repo needs, each naming the capability row it serves, using the `writing-requirements` skill.
 
@@ -30,16 +31,14 @@ For each repo, load the repo's skills for this step from the profile's Repo skil
 names the bug's row and has its red recorded.
 
 1. Hand the rows with a rule or a computed value to the `test-writer` agent. It writes the tests (the row ID in each
-   test title) and stubs, nothing else. The `test-layers` skill says which of the five layers proves which kind of row.
-2. Commit the tests, then hand them to the `test-runner` agent with the repo's test command from the profile. A test
-   counts as red when it failed at an assertion. Append one line for each:
-   `red: <row-id> · <test file> · <test title> · <commit> · <date> · <repo>` through `ledger_append`. A load error or a
-   pass goes back to the test writer.
-3. Hand the red tests to the `implementer` agent, which owns only the production files of the brief. It takes one test at
+   test title) and stubs, commits them, runs them and records each `red:` line itself. The `test-layers` skill says
+   which of the five layers proves which kind of row. A load error or a pass in its report goes back to it.
+2. Hand the red tests to the `implementer` agent, which owns only the production files of the brief. It takes one test at
    a time and refactors on green. The tests are locked: if the implementer reports that a test is wrong, decide from
-   the row; fix the test through the test writer, with an `unlocks: <test file> · <repo> · <reason>` line first.
-4. After green, append `green: <row-id> · <test file> · <commit> · <date> · <repo>` for each.
-5. Run the repo's trace check in report mode (`trace-report`) and fix what it lists.
+   the row, then append `unlocks:` through `ledger_append` and fix the test through the test writer.
+3. Commit the implementer's files, so the tree is clean. Hand the rows to the `test-runner` agent with the repo's test
+   command from the profile. It records the `green:` lines, with that commit. The line formats are in the `test-first` skill, section "Ledger lines".
+4. Run the repo's trace check in report mode (`trace-report`) and fix what it lists.
 
 A row about layout only is tested by the implementer along with its code, with no red required.
 

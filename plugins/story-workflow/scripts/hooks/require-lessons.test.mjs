@@ -1,6 +1,6 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, readFile, readdir, rm, utimes } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -68,6 +68,34 @@ test('[SW-FR-HOOK-6] does not count Lessons: in the middle of a line as a Lesson
   const result = await decide(subagentStop('Status: DONE, see the Lessons: below', { agentId: 'a-mid', cwd: inside() }), ctxFor(inside()));
   assert.equal(result.decision, 'block');
   assert.match(result.reason, /Lessons:/);
+});
+
+test('[SW-FR-HOOK-6] a stop without an agentId gives {} and leaves no marker', async () => {
+  const { agentId, ...noAgent } = subagentStop('Status: DONE', { cwd: inside() });
+  assert.deepEqual(await decide(noAgent, ctxFor(inside())), {});
+  const markers = await readdir(join(home, '.story-workflow', 'lessons-blocked')).catch(() => []);
+  assert.ok(!markers.includes('unknown') && !markers.includes('s1'), `markers: ${markers.join(', ')}`);
+});
+
+test('[SW-FR-HOOK-6] the block is keyed on agentId only: the same agent in another session still passes', async () => {
+  const first = subagentStop('no lessons', { agentId: 'a-key', cwd: inside() });
+  assert.equal((await decide(first, ctxFor(inside()))).decision, 'block');
+  assert.deepEqual(await decide({ ...first, sessionId: 'another-session' }, ctxFor(inside())), {});
+  const other = await decide({ ...subagentStop('no lessons', { agentId: 'a-key-2', cwd: inside() }), sessionId: 's1' }, ctxFor(inside()));
+  assert.equal(other.decision, 'block');
+});
+
+test('[SW-FR-HOOK-6] markers older than a day are deleted, newer ones stay', async () => {
+  const dir = join(home, '.story-workflow', 'lessons-blocked');
+  await mkdir(dir, { recursive: true });
+  await writeFile(join(dir, 'old-marker'), 'x');
+  await writeFile(join(dir, 'fresh-marker'), 'x');
+  await utimes(join(dir, 'old-marker'), new Date('2026-01-01T00:00:00.000Z'), new Date('2026-01-01T00:00:00.000Z'));
+  await utimes(join(dir, 'fresh-marker'), new Date('2026-01-02T02:00:00.000Z'), new Date('2026-01-02T02:00:00.000Z'));
+  await decide(subagentStop('no lessons', { agentId: 'a-clean', cwd: inside() }), ctxFor(inside()));
+  const left = await readdir(dir);
+  assert.ok(!left.includes('old-marker'), `left: ${left.join(', ')}`);
+  assert.ok(left.includes('fresh-marker'), `left: ${left.join(', ')}`);
 });
 
 test('[SW-FR-HOOK-6] does not block the stop of a subagent started outside the active repos', async () => {

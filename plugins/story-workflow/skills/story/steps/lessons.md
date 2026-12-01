@@ -26,13 +26,13 @@ The developer confirms or changes each sorting.
 
 ## 3. Count it on the plugin repo
 
-For each lesson sorted to the method, search the plugin repo's open lesson issues first. `<plugin-repo>` is the `<owner>/<repo>` the team added as its plugin marketplace (see the plugin repo's `docs/install.md`):
+For each lesson sorted to the method, search the plugin repo's open lesson issues first. `<plugin-repo>` is the `<owner>/<repo>` the team added as its plugin marketplace (ask the developer if you do not know it):
 
 ```powershell
 gh issue list --repo <plugin-repo> --label lesson --state open --search "<three or four key words>"
 ```
 
-Use the plugin repo named in the plugin's `README.md`. Read the hits.
+Read the hits.
 
 - The same lesson is already there: add the new evidence as a comment. The comments are its count.
 

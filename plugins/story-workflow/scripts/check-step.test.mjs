@@ -205,10 +205,33 @@ test('[SW-FR-STEP-6] the same state without hotfix is refused at the requirement
   assert.equal(result.problems.length, 2);
 });
 
-test('[SW-FR-STEP-6] a hotfix meets the requirements refusals again at the ship step and names the parts', () => {
-  const result = run({ step: 'ship', state: needsApproval });
+for (const step of ['build', 'prove', 'ship']) {
+  test(`[SW-FR-STEP-6] ${step} applies no approval refusal for an unapproved part, hotfix or not`, () => {
+    assert.deepEqual(run({ step, state: { ...needsApproval, hotfix: 'no' } }), ok);
+    assert.deepEqual(run({ step, state: needsApproval }), ok);
+  });
+}
+
+test('[SW-FR-STEP-6] a step name outside the five is refused and named', () => {
+  const result = run({ step: 'deploy' });
   assert.equal(result.ok, false);
-  const text = result.problems.join('\n');
-  assert.match(text, /acceptance-criteria/);
-  assert.match(text, /design-doc/);
+  assert.match(result.problems.join('\n'), /deploy/);
+});
+
+test('[SW-FR-STEP-6] a missing step name is refused', () => {
+  assert.equal(run({ step: undefined }).ok, false);
+});
+
+test('[SW-FR-STEP-7] understand refuses a repos value that still holds a placeholder and names repos', () => {
+  const result = run({ step: 'understand', state: { ...base.state, repos: '<name>=<path>' } });
+  assert.equal(result.ok, false);
+  assert.equal(result.problems.length, 1);
+  assert.match(result.problems[0], /repos/);
+});
+
+test('[SW-FR-STEP-7] understand refuses a parts value that still holds a placeholder and names parts', () => {
+  const result = run({ step: 'understand', state: { ...base.state, parts: 'rows, <part>' } });
+  assert.equal(result.ok, false);
+  assert.equal(result.problems.length, 1);
+  assert.match(result.problems[0], /parts/);
 });

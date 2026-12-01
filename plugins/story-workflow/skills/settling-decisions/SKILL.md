@@ -3,7 +3,7 @@ name: settling-decisions
 description: 'Interview the developer round by round until no decision is open. Use when the step file says to settle decisions, when acceptance criteria or a design doc have open choices, or when the developer asks to be grilled on a plan.'
 ---
 source: mattpocock/skills@d1478fcb140db0b93c0c8df17bcfd311844749d0 skills/productivity/grilling/SKILL.md
-Adapted from Matt Pocock's skills, MIT licence (see THIRD-PARTY-NOTICES.md).
+Adapted from Matt Pocock's skills, MIT licence (see [THIRD-PARTY-NOTICES.md](../../THIRD-PARTY-NOTICES.md)).
 
 # Settling decisions
 

@@ -35,8 +35,9 @@ With no `review` in `parts:`, say in `now.md` that none was owed.
 
 ## 4. Record
 
-Append a `green:` line for every row whose test now passes, and run each repo's trace check in required mode
-(`trace-required`). Write the lessons from this step into `ledger.md` as `lesson:` lines.
+Every `red:` needs a `green:` for the same row and repo. The `test-runner` agent records them from its runs on a clean
+tree (see the `test-first` skill, "Ledger lines"); where a row has none, hand it to that agent. Run each repo's trace
+check in required mode (`trace-required`). Write the lessons from this step into `ledger.md` as `lesson:` lines.
 
 ## Check
 

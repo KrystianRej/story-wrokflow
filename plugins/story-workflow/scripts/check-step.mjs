@@ -8,7 +8,9 @@ const sameText = (a, b) => String(a).replace(/\s+/g, ' ').trim() === String(b).r
 function understand(state) {
   const problems = [];
   if (splitList(state.repos).length === 0) problems.push('state.md: repos is empty or missing');
+  else if (String(state.repos).includes('<')) problems.push('state.md: repos still holds a template placeholder (<...>)');
   if (state.parts === undefined) problems.push('state.md: parts is missing');
+  else if (String(state.parts).includes('<')) problems.push('state.md: parts still holds a template placeholder (<...>)');
   return problems;
 }
 
@@ -49,28 +51,25 @@ function greensForReds(ledger) {
     .map((red) => `red for ${red.row} in ${red.repo} has no green line in the ledger`);
 }
 
+const STEP_CHECKS = {
+  understand: ({ state }) => understand(state),
+  requirements: ({ state, ledger }) => (state.hotfix === 'yes' ? [] : approvals(state, ledger)),
+  build: ({ ledger, lockViolations, approvedAc, capabilityRows }) => [
+    ...rulesHaveReds(ledger),
+    ...noLockViolations(lockViolations),
+    ...approvedRowsMatch(approvedAc, capabilityRows),
+  ],
+  prove: ({ ledger }) => greensForReds(ledger),
+  ship: ({ approvedAc, capabilityRows }) => approvedRowsMatch(approvedAc, capabilityRows),
+};
+
+export const STEPS = Object.keys(STEP_CHECKS);
+
 export function checkStep({ step, state = {}, ledger, approvedAc = [], capabilityRows = [], lockViolations = [] } = {}) {
-  const hotfix = state.hotfix === 'yes';
-  let problems;
-  switch (step) {
-    case 'understand':
-      problems = understand(state);
-      break;
-    case 'requirements':
-      problems = hotfix ? [] : approvals(state, ledger);
-      break;
-    case 'build':
-      problems = [...rulesHaveReds(ledger), ...noLockViolations(lockViolations), ...approvedRowsMatch(approvedAc, capabilityRows)];
-      break;
-    case 'prove':
-      problems = greensForReds(ledger);
-      break;
-    case 'ship':
-      problems = [...(hotfix ? approvals(state, ledger) : []), ...approvedRowsMatch(approvedAc, capabilityRows)];
-      break;
-    default:
-      problems = [];
+  if (!Object.hasOwn(STEP_CHECKS, step)) {
+    return { ok: false, problems: [`unknown step "${step}": use one of ${STEPS.join(', ')}`] };
   }
+  const problems = STEP_CHECKS[step]({ state, ledger, approvedAc, capabilityRows, lockViolations });
   return { ok: problems.length === 0, problems };
 }
 

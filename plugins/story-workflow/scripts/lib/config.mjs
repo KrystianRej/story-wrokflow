@@ -24,6 +24,8 @@ function normalize(path) {
   return String(path).replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
 }
 
+export const samePath = (a, b) => normalize(a) === normalize(b);
+
 export function isInsideActiveRepo(active, cwd) {
   if (!active || !Array.isArray(active.repos) || typeof cwd !== 'string') return false;
   const here = normalize(cwd);

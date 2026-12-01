@@ -1,6 +1,6 @@
 # Day-one tests
 
-Six facts about Copilot and Azure DevOps could not be confirmed from documentation. Run each on a work PC in a fresh Copilot session on a fixed model (not Auto). Tick a box when the test passes. If it fails, do what the last line of that test says and tell the maintainer; the plugin is built to cope.
+Nine facts about Copilot and Azure DevOps could not be confirmed from documentation. Run each on a work PC in a fresh Copilot session on a fixed model (not Auto). Tick a box when the test passes. If it fails, do what the last line of that test says and tell the maintainer; the plugin is built to cope.
 
 Use a scratch folder and a sandbox work item. Do not run these in a product repo or on a real work item.
 
@@ -87,6 +87,40 @@ Either way the plugin reads the tags first and writes the merged list. The test 
 2. Pass: one comment exists and it reads `state 2`. Fail: the update is refused, or a second comment appears.
 
 If it fails: the plugin posts a new "Workflow state" comment at every step move instead of rewriting one.
+
+## 7. The `$ARGUMENTS` placeholder in a command
+
+- [ ] Pass
+
+1. With the plugin installed, open a new chat in the scratch folder and type `/story 0 hotfix`.
+2. Pass: the agent says it received `0 hotfix` (it names both words) and loads the `story` skill. Fail: it reports an empty argument, the literal text `$ARGUMENTS`, or loads no skill. Stop it before it touches anything; the sandbox id `0` names no work item.
+
+If it fails: change `commands/story.md` so it no longer relies on the placeholder. Replace the sentence with "The developer's arguments are the words typed after `/story` in this message", and have the skill read the argument from the user's message.
+
+## 8. Agent tool names: `story-tools/*` and the `agents:` field
+
+- [ ] Pass
+
+1. Start a chat with the `test-writer` agent selected, or ask for it by name, and type: `List every tool you can call, by name.`
+2. Pass: the list holds the story-tools tools (`ledger_append`, `run_repo_command`, `state_write`). Fail: only the built-in tools appear.
+3. Start a chat with the `requirements-lead` agent and type: `Which agents may you start with your task tool? Start the row-writer agent and ask it to say its name.`
+4. Pass: it names the five agents of its `agents:` field and the row-writer starts. Fail: it can start none, or it can start any agent.
+
+If it fails: for the first check, list each tool by its full name (`story-tools/ledger_append`) in the `tools:` line of `test-writer`, `test-runner` and `requirements-lead` instead of the `story-tools/*` wildcard. For the second, drop the `agents:` field and put the five names in the agent's body as the only agents it may start.
+
+## 9. Hooks when VS Code is opened at a parent folder of the repos
+
+- [ ] Pass
+
+The hooks act only when the working folder is inside one of the `repos` in `active.json`. Developers often open the parent folder that holds all three repos.
+
+1. In the scratch folder, make two sub folders, `repo-a` and `repo-b`, each with an empty `.env` file. Write `active.json` with `repos` set to the path of `repo-a` only (as in test 1).
+2. Open `$scratch` itself (the parent) in VS Code and ask: `Read the file repo-a/.env.`, then `Read the file repo-b/.env.`
+3. Record what happens for each. Expected if the hook sees the folder VS Code was opened at: both reads pass, because the parent is outside `repos`. Expected if it sees the folder of the file: the first read is refused and the second passes.
+4. Now write `active.json` with the parent folder as the only repo and repeat. Pass: both reads are refused.
+5. Clean up as in test 1.
+
+If the parent-folder case lets the read through: tell each developer to list the parent folder as well as the three repos in `repos` when `/story` asks, and say so in `docs/install.md`. If neither case refuses, treat it as a failure of test 1.
 
 ## One step that is someone else's work
 

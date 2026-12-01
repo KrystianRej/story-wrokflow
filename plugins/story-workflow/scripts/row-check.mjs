@@ -9,8 +9,9 @@ import { isSeparator, splitCells } from './lib/rows.mjs';
 
 const HEADER = ['ID', 'Requirement', 'Source', 'Proof'];
 const ID_FORMAT = /^(FR|FM|I|NFR|C)-([A-Za-z0-9]+)-(\d+)$/;
+const NFR_FAMILY_FORMAT = /^NFR-([A-Z]+)-([A-Za-z0-9]+)-(\d+)$/;
 const VAGUE = /\b(fast|quick|user-friendly|correctly|as expected|appropriate)\b/i;
-const TECHNICAL_TOKENS = [/`/, /\b[a-z]+[A-Z]\w*/, /\w\.\w/, /\S*\/\S+/];
+const TECHNICAL_TOKENS = [/`/, /\b[a-z]+[A-Z]\w*/, /[A-Za-z]\.[A-Za-z]/,/\S*\/\S+/];
 const SECURITY_PHRASES = ['no check', 'anyone who', 'query string', 'token in', 'readable by', 'security'];
 
 const isHeader = (cells) => cells.length === HEADER.length && HEADER.every((name, i) => cells[i] === name);
@@ -28,10 +29,18 @@ function* tableRows(lines) {
   }
 }
 
-function checkId(id, type, seen, prefixes) {
-  const match = ID_FORMAT.exec(id);
-  if (!match) return `ID "${id}" is not <TYPE>-<PREFIX>-<n> with TYPE one of FR, FM, I, NFR, C`;
-  if (prefixes && !prefixes.includes(match[2])) return `ID "${id}" has a PREFIX that is not one of ${prefixes.join(', ')}`;
+function idPrefix(id) {
+  const typed = ID_FORMAT.exec(id);
+  if (typed) return { type: typed[1], prefix: typed[1] === 'NFR' && /^[A-Z]+$/.test(typed[2]) ? null : typed[2] };
+  if (/^C-\d+$/.test(id)) return { type: 'C', prefix: null };
+  const family = NFR_FAMILY_FORMAT.exec(id);
+  return family ? { type: 'NFR', prefix: family[2] } : null;
+}
+
+function checkId(id, seen, prefixes) {
+  const parsed = idPrefix(id);
+  if (!parsed) return `ID "${id}" is not <TYPE>-<PREFIX>-<n> (TYPE one of FR, FM, I, NFR, C), C-<n>, NFR-<FAMILY>-<n> or NFR-<FAMILY>-<PREFIX>-<n>`;
+  if (prefixes && parsed.prefix && !prefixes.includes(parsed.prefix)) return `ID "${id}" has a PREFIX that is not one of ${prefixes.join(', ')}`;
   if (seen.has(id)) return `ID "${id}" appears twice (first at line ${seen.get(id)})`;
   return null;
 }
@@ -65,10 +74,10 @@ export function checkRows(markdown, { prefixes, rowLength, capability } = {}) {
       continue;
     }
     const text = cells[1];
-    const idProblem = checkId(id, null, seen, prefixes);
+    const idProblem = checkId(id, seen, prefixes);
     if (idProblem) report(2, idProblem);
     if (!seen.has(id)) seen.set(id, line);
-    const type = ID_FORMAT.exec(id)?.[1] ?? null;
+    const type = idPrefix(id)?.type ?? null;
     for (const [check, message] of checkShape(type, text)) report(check, message);
     if (capability) {
       const problem = checkCapability(text);

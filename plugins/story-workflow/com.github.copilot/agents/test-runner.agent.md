@@ -32,9 +32,9 @@ Done when you know the command, the environment it needs and that the environmen
   error line; passed. Only the first counts as red. Name the others and fix nothing.
 - Held-out cases the brief names run after the implementer, as their own run. A failure is a product defect unless the
   row says otherwise.
-- When a green run proves rows the brief names, append one line per row and repo through `ledger_append`:
-  `green: <row-id> · <test file> · <commit> · <ISO date> · <repo name>`. Append it only for rows whose tests all passed
-  in your run, on a clean tree.
+- When a green run proves rows the brief names, append one `green:` line per row and repo through `ledger_append` (the format is in the `test-first` skill, section
+  "Ledger lines"). Append it only for rows whose tests all passed in your run, on a clean tree, and use that tree's
+  commit. You alone record greens; the test-writer records the reds.
 - After a failure in a serial file, rerun only the failed and skipped titles, not the whole file.
 
 ## Reading every failure

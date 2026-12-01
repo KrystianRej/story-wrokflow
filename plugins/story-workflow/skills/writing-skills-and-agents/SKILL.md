@@ -4,7 +4,7 @@ description: 'How to write or edit a skill, an agent file, a plugin rule or a st
 ---
 source: mattpocock/skills@d1478fcb140db0b93c0c8df17bcfd311844749d0 skills/productivity/writing-for-agents/SKILL.md
 source: mattpocock/skills@d1478fcb140db0b93c0c8df17bcfd311844749d0 skills/productivity/writing-for-agents/SKILL-MECHANICS.md
-Adapted from Matt Pocock's skills, MIT licence (see THIRD-PARTY-NOTICES.md).
+Adapted from Matt Pocock's skills, MIT licence (see [THIRD-PARTY-NOTICES.md](../../THIRD-PARTY-NOTICES.md)).
 
 # Writing skills and agents
 

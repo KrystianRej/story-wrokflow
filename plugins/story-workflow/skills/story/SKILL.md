@@ -12,19 +12,21 @@ not write the tests or the code of a large change yourself.
 ## Start
 
 1. Call the story-tools `config_read` tool. With no `docsRepoPath` in the answer, ask the developer for the docs repo's
-   absolute path (and a working folder, if they want one other than the default). Write `config.json` in the shape of
-   `docs/CONTRACTS.md` section 4, then call `config_read` again.
+   absolute path (and a working folder, if they want one other than the default). Write `~/.story-workflow/config.json`
+   (on Windows `%USERPROFILE%\.story-workflow\config.json`) as
+   `{ "docsRepoPath": "<abs path>", "workRoot": "<abs path>" }`, where `workRoot` defaults to
+   `~/.story-workflow/work`, then call `config_read` again.
 2. Read the argument:
 
 | Typed | Do |
 | --- | --- |
-| `/story <id>` | The work item is new: call `work_start` with the id and the repo paths (ask for the repos if you cannot tell), then run Understand. The work item is known: follow [steps/resume.md](steps/resume.md). |
+| `/story <id>` | The work item is new: call `work_start` with the id and the repo paths (ask for the repos if you cannot tell), then run Understand. The work item is known: follow [steps/resume.md](steps/resume.md), which calls `work_start` again (it never overwrites a file and rewrites `active.json`). |
 | `/story` alone | List the folders under `workRoot` whose `state.md` has a `step:` other than `done`, with each one's title and step. Continue the one the developer names; with one candidate, ask "Continue <id>?" first. With none, say so and ask for an id. |
-| `/story <id> hotfix` | Production is broken now and the developer said so. Start as for `/story <id>`, then `state_write` `hotfix: yes`. Build, Prove and Ship run first, Requirements right after (see Hotfix below). |
+| `/story <id> hotfix` | Production is broken now and the developer said so. Start as for `/story <id>`, then `state_write` `hotfix: yes`. The order is Understand, Build, Prove, Ship, then Requirements as the catch-up (see Hotfix below). |
 
 3. Check the repo profile of every repo the work touches. With none in the docs repo, follow
    [steps/profile.md](steps/profile.md) to draft one. With one, call `profile_check` and report each stale path before
-   any work starts.
+   any work starts. The profile's format is in [../../templates/repo-profile.md](../../templates/repo-profile.md).
 
 Done when `config.json` exists, `active.json` names the work item, and every repo has a profile or a profile PR open.
 
@@ -64,11 +66,12 @@ Add a part through `state_write`, with a line in `now.md` saying what you found.
 
 ## Hotfix
 
-`/story <id> hotfix` is the one case the developer names by hand. Understand runs as usual but plans Build, Prove and
-Ship first. Build starts with a failing test that shows the harm, then the smallest fix. Prove runs the touched layers
-and one review of the diff. Ship opens the PRs and says in each body that the rows and records follow. Then Requirements
-runs: the row the fix needs, any ADR, the change record. `step_check` skips the Requirements refusals while `hotfix:
-yes` until Ship, where they apply. Set `hotfix: no` only after that catch-up is done.
+`/story <id> hotfix` is the one case the developer names by hand. The order is Understand, Build, Prove, Ship, then
+Requirements as the catch-up. The fix PR does not wait for approvals. Build starts with a failing test that shows the
+harm, then the smallest fix. Prove runs the touched layers and one review of the diff. Ship opens the PRs and says in
+each body that the rows and records follow. Then Requirements runs: the row the fix needs, any ADR, the change record,
+the approvals. `step_check` with `step: requirements` applies the approval refusals at that point and never before it.
+Set `hotfix: no` only after the catch-up passes it.
 
 ## The work item comment
 
@@ -86,6 +89,7 @@ that, post at step moves without asking.
 Hand work to agents through your task tool, in parallel when parts are independent (one implementer per repo). The
 `orchestrating-subagents` skill holds the brief format. Every hand-off carries:
 
+- the work item id;
 - the requirement rows the agent works from, word for word;
 - the paths it owns, and only those;
 - the repo's commands from the profile's Commands table, and the names of the repo's skills for this step from the
@@ -111,7 +115,8 @@ stands, the next step, the open questions.
 
 ## When the run ends
 
-After Ship's merges, call `work_finish`, set `step: done`, and follow [steps/lessons.md](steps/lessons.md). The run is
+After Ship's merges (for a hotfix, after the Requirements catch-up), call `work_finish`, set `step: done`, and follow
+[steps/lessons.md](steps/lessons.md). The run is
 over when the developer has seen every lesson sorted.
 
 ## Rules
