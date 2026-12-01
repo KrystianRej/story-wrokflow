@@ -8,9 +8,14 @@ const PATTERNS = [
   new RegExp(`${START}env_example(?![A-Za-z0-9_])`, 'i'),
   new RegExp(`${START}environments(?:[\\\\/\\s"']|$)`, 'i'),
 ];
-const STATEMENT_SPLIT = /&&|\|\||;|\||\r?\n/;
-const GIT_FILE_ONLY = /^\s*git\s+(?:-C\s+\S+\s+|-c\s+\S+\s+)*(?:add|commit|mv|rm)\b/;
-const READS_CONTENT = /\$\(|`|<\(|\s(?:-F|--file)\b|\s<\s/;
+const STATEMENT_SPLIT = /&&|;|\r?\n/;
+const GIT_VERBS = new Set(['add', 'commit', 'mv', 'rm']);
+// Flags that neither read a file nor run a program. Anything else (-t, -C, -F, --pathspec-from-file, -c ...) loses the exemption.
+const SAFE_FLAGS = new Set([
+  '-a', '-A', '--all', '-u', '--update', '-v', '--verbose', '-q', '--quiet', '-n', '--dry-run',
+  '-f', '--force', '-r', '--cached', '-k', '--',
+]);
+const MESSAGE_FLAGS = new Set(['-m', '-am']);
 
 const REASON =
   'This call reads or searches an environment file (.env, .env.*, env_example) or an environments folder. '
@@ -21,10 +26,29 @@ const strings = (value) => (typeof value === 'string' ? [value] : Object.values(
 // After removing the `&&` joins, any other shell operator or expansion could run or feed a read, so no exemption.
 const SHELL_META = /[&|<>`$()]/;
 
+const tokens = (statement) => statement.match(/"[^"]*"|'[^']*'|\S+/g) ?? [];
+
+function isPlainGitStatement(statement) {
+  const t = tokens(statement);
+  let i = 0;
+  if (t[i++] !== 'git') return false;
+  if (t[i] === '-C') i += 2; // only changes the folder git runs in
+  if (!GIT_VERBS.has(t[i++])) return false;
+  let pathsOnly = false;
+  for (; i < t.length; i++) {
+    const token = t[i];
+    if (pathsOnly || !token.startsWith('-')) continue;
+    if (token === '--') pathsOnly = true;
+    else if (MESSAGE_FLAGS.has(token)) i++;
+    else if (token.startsWith('--message=')) continue;
+    else if (!SAFE_FLAGS.has(token)) return false;
+  }
+  return true;
+}
+
 const onlyStagesOrCommits = (command) =>
-  !READS_CONTENT.test(command)
-  && !SHELL_META.test(command.replaceAll('&&', ' '))
-  && command.split(STATEMENT_SPLIT).filter((part) => part.trim()).every((part) => GIT_FILE_ONLY.test(part));
+  !SHELL_META.test(command.replaceAll('&&', ' '))
+  && command.split(STATEMENT_SPLIT).filter((part) => part.trim()).every(isPlainGitStatement);
 
 function isRead(call, args) {
   const tool = String(call.toolName).toLowerCase();

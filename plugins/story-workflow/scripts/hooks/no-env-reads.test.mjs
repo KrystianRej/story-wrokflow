@@ -73,6 +73,11 @@ for (const [title, toolName, toolArgs] of [
   ['a git add that redirects .env into another file', 'bash', { command: 'git add x > out.txt < .env' }],
   ['a git add piped into a read of .env', 'powershell', { command: 'git add . | Get-Content .env' }],
   ['a git add whose arguments come from a variable', 'bash', { command: 'git add $F .env' }],
+  ['a git commit that takes its template from .env', 'bash', { command: 'git commit -t .env' }],
+  ['a git commit with a long template option naming .env', 'bash', { command: 'git commit --template=.env' }],
+  ['a git add that reads its pathspecs from .env', 'bash', { command: 'git add --pathspec-from-file=.env' }],
+  ['a git commit with a config override before the verb', 'bash', { command: 'git -c core.pager=cat commit -m x .env' }],
+  ['a git commit that reuses a message and names .env', 'bash', { command: 'git commit -C HEAD .env' }],
 ]) {
   test(`[SW-FR-HOOK-3] denies ${title}`, async () => {
     const { ctx } = makeCtx();
