@@ -2,7 +2,8 @@ import { deny, guarded, isMain, runHook, toolArguments } from './common.mjs';
 
 const READ_TOOLS = new Set(['view', 'read', 'grep', 'rg', 'glob', 'search', 'find', 'bash', 'powershell', 'shell', 'str_replace_editor']);
 const SHELLS = new Set(['bash', 'powershell', 'shell']);
-const START = String.raw`(?:^|[\s"'\`\\/=:(])`;
+// Any character that cannot continue a longer file name (so `foo.env` is not matched, `{x,.env}` is).
+const START = String.raw`(?:^|[^A-Za-z0-9_.-])`;
 const PATTERNS = [
   new RegExp(`${START}\\.env(?![A-Za-z0-9_-])`, 'i'),
   new RegExp(`${START}env_example(?![A-Za-z0-9_])`, 'i'),
@@ -18,8 +19,8 @@ const SAFE_FLAGS = {
   mv: new Set(['-f', '--force', '-k', '-n', '--dry-run']),
 };
 const MESSAGE_FLAGS = new Set(['-m', '-am']);
-// A quote or a leading backslash can hide a flag from this check while the shell still sees one.
-const MAY_HIDE_A_FLAG = /["']|^\\/;
+// Outside the -m message, a word passes only when the shell cannot quote, escape, expand or glob it into a flag.
+const PLAIN_WORD = /^[A-Za-z0-9._\/:=-]+$/;
 
 const REASON =
   'This call reads or searches an environment file (.env, .env.*, env_example) or an environments folder. '
@@ -36,14 +37,17 @@ function isPlainGitStatement(statement) {
   const t = tokens(statement);
   let i = 0;
   if (t[i++] !== 'git') return false;
-  if (t[i] === '-C') i += 2; // only changes the folder git runs in
+  if (t[i] === '-C') { // only changes the folder git runs in
+    if (!PLAIN_WORD.test(t[i + 1] ?? '')) return false;
+    i += 2;
+  }
   const verb = t[i++];
   if (!Object.hasOwn(SAFE_FLAGS, verb)) return false;
   let pathsOnly = false;
   for (; i < t.length; i++) {
     const token = t[i];
     if (verb === 'commit' && !pathsOnly && MESSAGE_FLAGS.has(token)) { i++; continue; }
-    if (MAY_HIDE_A_FLAG.test(token)) return false;
+    if (!PLAIN_WORD.test(token)) return false;
     if (pathsOnly || !token.startsWith('-')) continue;
     if (token === '--') pathsOnly = true;
     else if (!SAFE_FLAGS[verb].has(token)) return false;

@@ -82,6 +82,11 @@ for (const [title, toolName, toolArgs] of [
   ['a git commit with a flag quoted in the middle', 'bash', { command: 'git commit -"F" .env' }],
   ['a git add with a backslash-escaped option', 'bash', { command: 'git add \\-\\-pathspec-from-file=.env' }],
   ['a verbose dry-run commit that prints the staged diff of .env', 'bash', { command: 'git commit -v --dry-run .env' }],
+  ['a git commit whose flag comes from brace expansion', 'bash', { command: 'git commit {-F,.env}' }],
+  ['a git add whose path is a glob', 'bash', { command: 'git add -- ?-F .env' }],
+  ['a git add with a backslash inside a word', 'bash', { command: 'git add x\\ -F .env' }],
+  ['a PowerShell array that turns into -F and .env', 'powershell', { command: 'git commit -F,.env' }],
+  ['a cat of .env inside braces', 'bash', { command: 'cat {x,.env}' }],
 ]) {
   test(`[SW-FR-HOOK-3] denies ${title}`, async () => {
     const { ctx } = makeCtx();
