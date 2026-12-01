@@ -38,7 +38,7 @@ A step ends only where something outside the work has to say yes: a person's app
 
 ## Install
 
-See [docs/install.md](docs/install.md). Before relying on the hooks on a work PC, run the checks in [docs/day-one-tests.md](docs/day-one-tests.md). A worked example, one bug and one story in an invented room booking domain, is in [docs/examples/room-booking.md](docs/examples/room-booking.md).
+See [docs/install.md](docs/install.md). Before relying on the hooks on a work PC, run the checks in [docs/day-one-tests.md](docs/day-one-tests.md). A worked example, one bug and one story in an invented room booking domain, is in [docs/examples/room-booking.md](docs/examples/room-booking.md). To move the repo into your organisation and adapt it, see [docs/migrating.md](docs/migrating.md).
 
 ## Repo layout
 
