@@ -87,6 +87,8 @@ for (const [title, toolName, toolArgs] of [
   ['a git add with a backslash inside a word', 'bash', { command: 'git add x\\ -F .env' }],
   ['a PowerShell array that turns into -F and .env', 'powershell', { command: 'git commit -F,.env' }],
   ['a cat of .env inside braces', 'bash', { command: 'cat {x,.env}' }],
+  ['a git commit whose message expands into a -F flag', 'bash', { command: 'git commit -m {x,-F} .env' }],
+  ['a git commit whose message is a flag', 'bash', { command: 'git commit -m -F .env' }],
 ]) {
   test(`[SW-FR-HOOK-3] denies ${title}`, async () => {
     const { ctx } = makeCtx();

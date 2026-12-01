@@ -21,6 +21,9 @@ const SAFE_FLAGS = {
 const MESSAGE_FLAGS = new Set(['-m', '-am']);
 // Outside the -m message, a word passes only when the shell cannot quote, escape, expand or glob it into a flag.
 const PLAIN_WORD = /^[A-Za-z0-9._\/:=-]+$/;
+// A message is one whole quoted string (no expansion inside), or a plain word that is not a flag.
+const isSafeMessage = (word) =>
+  /^"[^"]*"$|^'[^']*'$/.test(word) || (PLAIN_WORD.test(word) && !word.startsWith('-'));
 
 const REASON =
   'This call reads or searches an environment file (.env, .env.*, env_example) or an environments folder. '
@@ -46,7 +49,11 @@ function isPlainGitStatement(statement) {
   let pathsOnly = false;
   for (; i < t.length; i++) {
     const token = t[i];
-    if (verb === 'commit' && !pathsOnly && MESSAGE_FLAGS.has(token)) { i++; continue; }
+    if (verb === 'commit' && !pathsOnly && MESSAGE_FLAGS.has(token)) {
+      if (!isSafeMessage(t[i + 1] ?? '')) return false;
+      i++;
+      continue;
+    }
     if (!PLAIN_WORD.test(token)) return false;
     if (pathsOnly || !token.startsWith('-')) continue;
     if (token === '--') pathsOnly = true;
