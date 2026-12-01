@@ -78,6 +78,10 @@ for (const [title, toolName, toolArgs] of [
   ['a git add that reads its pathspecs from .env', 'bash', { command: 'git add --pathspec-from-file=.env' }],
   ['a git commit with a config override before the verb', 'bash', { command: 'git -c core.pager=cat commit -m x .env' }],
   ['a git commit that reuses a message and names .env', 'bash', { command: 'git commit -C HEAD .env' }],
+  ['a git commit with a quoted -F flag', 'bash', { command: 'git commit "-F" .env' }],
+  ['a git commit with a flag quoted in the middle', 'bash', { command: 'git commit -"F" .env' }],
+  ['a git add with a backslash-escaped option', 'bash', { command: 'git add \\-\\-pathspec-from-file=.env' }],
+  ['a verbose dry-run commit that prints the staged diff of .env', 'bash', { command: 'git commit -v --dry-run .env' }],
 ]) {
   test(`[SW-FR-HOOK-3] denies ${title}`, async () => {
     const { ctx } = makeCtx();

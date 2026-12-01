@@ -9,13 +9,17 @@ const PATTERNS = [
   new RegExp(`${START}environments(?:[\\\\/\\s"']|$)`, 'i'),
 ];
 const STATEMENT_SPLIT = /&&|;|\r?\n/;
-const GIT_VERBS = new Set(['add', 'commit', 'mv', 'rm']);
-// Flags that neither read a file nor run a program. Anything else (-t, -C, -F, --pathspec-from-file, -c ...) loses the exemption.
-const SAFE_FLAGS = new Set([
-  '-a', '-A', '--all', '-u', '--update', '-v', '--verbose', '-q', '--quiet', '-n', '--dry-run',
-  '-f', '--force', '-r', '--cached', '-k', '--',
-]);
+// Per verb, the flags that neither read a file, run a program nor print file content. Any other flag
+// (-t, -C, -F, -v, --pathspec-from-file, -c ...) loses the exemption.
+const SAFE_FLAGS = {
+  add: new Set(['-A', '--all', '-u', '--update', '-f', '--force', '-n', '--dry-run']),
+  commit: new Set(['-a', '--all', '-q', '--quiet']),
+  rm: new Set(['--cached', '-r', '-f', '--force', '-q', '--quiet', '-n', '--dry-run']),
+  mv: new Set(['-f', '--force', '-k', '-n', '--dry-run']),
+};
 const MESSAGE_FLAGS = new Set(['-m', '-am']);
+// A quote or a leading backslash can hide a flag from this check while the shell still sees one.
+const MAY_HIDE_A_FLAG = /["']|^\\/;
 
 const REASON =
   'This call reads or searches an environment file (.env, .env.*, env_example) or an environments folder. '
@@ -33,15 +37,16 @@ function isPlainGitStatement(statement) {
   let i = 0;
   if (t[i++] !== 'git') return false;
   if (t[i] === '-C') i += 2; // only changes the folder git runs in
-  if (!GIT_VERBS.has(t[i++])) return false;
+  const verb = t[i++];
+  if (!Object.hasOwn(SAFE_FLAGS, verb)) return false;
   let pathsOnly = false;
   for (; i < t.length; i++) {
     const token = t[i];
+    if (verb === 'commit' && !pathsOnly && MESSAGE_FLAGS.has(token)) { i++; continue; }
+    if (MAY_HIDE_A_FLAG.test(token)) return false;
     if (pathsOnly || !token.startsWith('-')) continue;
     if (token === '--') pathsOnly = true;
-    else if (MESSAGE_FLAGS.has(token)) i++;
-    else if (token.startsWith('--message=')) continue;
-    else if (!SAFE_FLAGS.has(token)) return false;
+    else if (!SAFE_FLAGS[verb].has(token)) return false;
   }
   return true;
 }
