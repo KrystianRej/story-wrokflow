@@ -18,8 +18,13 @@ const REASON =
 
 const strings = (value) => (typeof value === 'string' ? [value] : Object.values(value ?? {}).flatMap(strings));
 
+// After removing the `&&` joins, any other shell operator or expansion could run or feed a read, so no exemption.
+const SHELL_META = /[&|<>`$()]/;
+
 const onlyStagesOrCommits = (command) =>
-  !READS_CONTENT.test(command) && command.split(STATEMENT_SPLIT).filter((part) => part.trim()).every((part) => GIT_FILE_ONLY.test(part));
+  !READS_CONTENT.test(command)
+  && !SHELL_META.test(command.replaceAll('&&', ' '))
+  && command.split(STATEMENT_SPLIT).filter((part) => part.trim()).every((part) => GIT_FILE_ONLY.test(part));
 
 function isRead(call, args) {
   const tool = String(call.toolName).toLowerCase();

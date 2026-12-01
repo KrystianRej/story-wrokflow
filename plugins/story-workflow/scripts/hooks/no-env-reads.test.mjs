@@ -69,6 +69,10 @@ for (const [title, toolName, toolArgs] of [
   ['a git add chained with a cat of .env', 'bash', { command: 'git add . && cat .env' }],
   ['a git commit that reads its message from .env', 'bash', { command: 'git commit -F .env' }],
   ['a git commit that substitutes the output of a cat of .env', 'bash', { command: 'git commit -m "$(cat .env)"' }],
+  ['a git add with a background cat of .env after a single ampersand', 'bash', { command: 'git add . & cat .env' }],
+  ['a git add that redirects .env into another file', 'bash', { command: 'git add x > out.txt < .env' }],
+  ['a git add piped into a read of .env', 'powershell', { command: 'git add . | Get-Content .env' }],
+  ['a git add whose arguments come from a variable', 'bash', { command: 'git add $F .env' }],
 ]) {
   test(`[SW-FR-HOOK-3] denies ${title}`, async () => {
     const { ctx } = makeCtx();
