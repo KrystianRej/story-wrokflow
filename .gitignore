@@ -1,0 +1,4 @@
+node_modules/
+.story-workflow/
+*.log
+.DS_Store
