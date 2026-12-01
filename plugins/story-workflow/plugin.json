@@ -1,0 +1,7 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "story-workflow",
+  "version": "0.1.0",
+  "description": "Takes a work item from the tracker to merged PRs in five steps, driven by requirement rows and test-first work, and learns from every run.",
+  "keywords": ["requirements", "tdd", "workflow", "copilot", "lit", "angular", "nestjs"]
+}
