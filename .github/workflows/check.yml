@@ -25,14 +25,3 @@ jobs:
         run: node --test 'plugins/story-workflow/scripts/**/*.test.mjs' 'plugins/story-workflow/mcp/**/*.test.mjs' 'tools/**/*.test.mjs'
       - name: Link check
         run: node tools/check-links.mjs
-      - name: Name check
-        env:
-          BANNED_WORDS: ${{ secrets.BANNED_WORDS }}
-        run: |
-          if [ -z "$BANNED_WORDS" ]; then
-            echo "::error::The BANNED_WORDS repository secret is empty or unavailable (pull requests from forks cannot read it)."
-            exit 1
-          fi
-          mkdir -p "$HOME/.story-workflow"
-          printf '%s\n' "$BANNED_WORDS" > "$HOME/.story-workflow/banned-words.txt"
-          node tools/check-names.mjs

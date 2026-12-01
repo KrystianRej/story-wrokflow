@@ -8,7 +8,7 @@ not written here adds it here in the same change.
 
 ```
 .github/plugin/marketplace.json         the marketplace index (Copilot reads this path)
-.github/workflows/check.yml             node tests, name check, link check
+.github/workflows/check.yml             node tests, link check (the name check runs locally)
 .github/ISSUE_TEMPLATE/lesson.md        the lesson issue template
 .gitattributes                          LF everywhere
 README.md  CONTRIBUTING.md  CHANGELOG.md  THIRD-PARTY-NOTICES.md  CODEOWNERS

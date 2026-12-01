@@ -36,7 +36,7 @@ Take a later upstream change on purpose, in a PR that updates the `source:` line
 
 ## Checks
 
-The name check refuses banned product, service and company words. The list is never in the repo. Locally it is read from `~/.story-workflow/banned-words.txt` (one word or phrase per line); in CI it comes from the `BANNED_WORDS` repository secret.
+The name check refuses banned product, service and company words. The list is never in the repo. It runs locally only, before you push, and reads `~/.story-workflow/banned-words.txt` (one word or phrase per line) or the `BANNED_WORDS` variable. CI does not run it.
 
 ```powershell
 node tools/check-names.mjs
