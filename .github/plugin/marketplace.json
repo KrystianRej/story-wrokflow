@@ -1,0 +1,16 @@
+{
+  "name": "story-workflow-marketplace",
+  "owner": { "name": "story-workflow maintainers" },
+  "metadata": {
+    "description": "A requirements-driven workflow for GitHub Copilot: one /story command from work item to merged PRs.",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "story-workflow",
+      "description": "Takes a work item from the tracker to merged PRs in five steps, driven by requirement rows and test-first work, and learns from every run.",
+      "version": "0.1.0",
+      "source": "./plugins/story-workflow"
+    }
+  ]
+}
