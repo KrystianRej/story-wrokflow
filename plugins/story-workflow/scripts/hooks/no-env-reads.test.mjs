@@ -89,6 +89,13 @@ for (const [title, toolName, toolArgs] of [
   ['a cat of .env inside braces', 'bash', { command: 'cat {x,.env}' }],
   ['a git commit whose message expands into a -F flag', 'bash', { command: 'git commit -m {x,-F} .env' }],
   ['a git commit whose message is a flag', 'bash', { command: 'git commit -m -F .env' }],
+  ['a git add of .env', 'bash', { command: 'git add .env' }],
+  ['a git rm of an .env file', 'bash', { command: 'git rm --cached .env.local' }],
+  ['a git mv of env_example', 'powershell', { command: 'git mv env_example env.sample' }],
+  ['a git add of an environments folder', 'bash', { command: 'git add src/environments/' }],
+  ['a git commit naming an environments path', 'bash', { command: 'git commit -m "drop environments" -- src/environments/dev.ts' }],
+  ['a chained git add and git commit', 'bash', { command: 'git add .env && git commit -m "x"' }],
+  ['a git call with -C before the verb', 'bash', { command: 'git -C C:/work/widgets add .env' }],
 ]) {
   test(`[SW-FR-HOOK-3] denies ${title}`, async () => {
     const { ctx } = makeCtx();
@@ -98,13 +105,7 @@ for (const [title, toolName, toolArgs] of [
 }
 
 for (const [title, toolName, toolArgs] of [
-  ['a git add of .env', 'bash', { command: 'git add .env' }],
-  ['a git rm of an .env file', 'bash', { command: 'git rm --cached .env.local' }],
-  ['a git mv of env_example', 'powershell', { command: 'git mv env_example env.sample' }],
-  ['a git add of an environments folder', 'bash', { command: 'git add src/environments/' }],
-  ['a git commit naming an environments path', 'bash', { command: 'git commit -m "drop environments" -- src/environments/dev.ts' }],
-  ['a chained git add and git commit', 'bash', { command: 'git add .env && git commit -m "x"' }],
-  ['a git call with -C before the verb', 'bash', { command: 'git -C C:/work/widgets add .env' }],
+  ['a git add of an ordinary path', 'bash', { command: 'git add src/app.ts' }],
   ['a str_replace_editor edit of a file named .env', 'str_replace_editor', { command: 'str_replace', path: `${REPO}\\.env`, old_str: 'a', new_str: 'b' }],
 ]) {
   test(`[SW-FR-HOOK-3] lets through ${title}`, async () => {

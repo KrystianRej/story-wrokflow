@@ -224,7 +224,7 @@ script reads the event JSON on stdin and writes one JSON object on stdout. Every
 
 | Hook | Event | Denies when |
 | --- | --- | --- |
-| `no-env-reads` | `preToolUse` | a read, search or shell call names a path matching `.env`, `.env.*`, `env_example`, or a folder called `environments` (any depth); a shell call that only stages, commits or moves such a path passes |
+| `no-env-reads` | `preToolUse` | a read, search or shell call names a path matching `.env`, `.env.*`, `env_example`, or a folder called `environments` (any depth), git commands included; the developer stages, commits or moves such a path by hand |
 | `no-push-while-red` | `preToolUse` | a shell call runs `git push` and the repo's `trace-required` command (from the profile) exits non-zero; no profile or no command: `{}` |
 | `require-lessons` | `subagentStop` | the subagent's last message has no line starting with `Lessons:`; blocks once per subagent (a second stop passes) |
 | `test-smells` | `preToolUse` | an edit or write to a file matching the profile's `test-globs` adds `.only(`, `fit(`, `fdescribe(`, a `.skip(` or `xit(` without a reason, `waitForTimeout(` or `sleep(`, `{ force: true }`, `retries(`, `expect.assertions(0)`, or a `jest.mock`/`vi.mock` of the file under test; a line ending in `// smell-ok: <reason>` passes |

@@ -63,7 +63,7 @@ Proof `unit` means a `node:test` test beside the module.
 | --- | --- | --- | --- |
 | SW-FR-HOOK-1 | If `active.json` is missing or the call's working folder is outside its repos, then every hook shall return `{}`. | CONTRACTS 9 | unit |
 | SW-FR-HOOK-2 | If a hook throws or its input is not valid JSON, then the hook shall write `{}` to stdout and the error to stderr. | CONTRACTS 9 | unit |
-| SW-FR-HOOK-3 | When a read, search or shell call names a path matching `.env`, `.env.*`, `env_example` or a folder named `environments`, `no-env-reads` shall deny it with a reason that says to search a repo folder instead; a shell call that only stages, commits or moves such a path is allowed. | CONTRACTS 9 | unit |
+| SW-FR-HOOK-3 | When a read, search or shell call names a path matching `.env`, `.env.*`, `env_example` or a folder named `environments`, `no-env-reads` shall deny it with a reason that says to search a repo folder instead, git commands included. | CONTRACTS 9 | unit |
 | SW-FR-HOOK-4 | When a shell call runs `git push` and the profile's `trace-required` command exits non-zero, `no-push-while-red` shall deny it with the command's last lines in the reason; a command that runs out of time counts as no answer and gives `{}`. | CONTRACTS 9 | unit |
 | SW-FR-HOOK-5 | Where the repo has no profile or the profile has no `trace-required` command, `no-push-while-red` shall return `{}`. | CONTRACTS 9 | unit |
 | SW-FR-HOOK-6 | When a subagent stops with no line starting with `Lessons:` in its last message, `require-lessons` shall block the stop once, and shall let the same subagent's next stop pass. | CONTRACTS 9 | unit |
